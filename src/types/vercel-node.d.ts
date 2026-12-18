@@ -2,7 +2,7 @@ declare module "@vercel/node" {
   export interface VercelRequest {
     method?: string;
     url?: string;
-    headers: Record<string, string | string[] | undefined>;
+    headers: Record<string, string | undefined>;
     query: Record<string, string | string[] | undefined>;
     body: any;
   }
