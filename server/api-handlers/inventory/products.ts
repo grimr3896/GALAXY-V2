@@ -5,8 +5,8 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const {client,user}=await actor(req,["ADMIN_1","ADMIN_2"]);
   if(req.method==="GET"){
    const inv=String(req.query.inventory||user.role);inventoryFor(user.role,inv);
-   const {data,error}=await client.from("products").select("*,product_pour_variants(*)").eq("business_id",user.business_id).eq("inventory_code",inv).order("name");
-   if(error)throw error;return {products:data};
+   const [{data,error},{data:stock,error:stockError}]=await Promise.all([client.from("products").select("*,product_pour_variants(*)").eq("business_id",user.business_id).eq("inventory_code",inv).order("name"),client.from("inventories").select("product_id,sealed_quantity,opened_bottles_count,remaining_volume_ml,unit_quantity").eq("business_id",user.business_id).eq("owner_code",inv)]);
+   if(error)throw error;if(stockError)throw stockError;const byProduct=new Map((stock||[]).map(row=>[row.product_id,row]));return {products:(data||[]).map(p=>({...p,inventory:byProduct.get(p.id)||null}))};
   }
   if(req.method==="POST"){
    const p=body<Record<string,unknown>>(req);const inv=String(p.inventory_code||user.role);inventoryFor(user.role,inv);
