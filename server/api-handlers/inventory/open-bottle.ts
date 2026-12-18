@@ -1,2 +1,15 @@
-import type {VercelRequest,VercelResponse} from "@vercel/node";import {actor,run,send,body,inventoryFor} from "../../_lib/server";
-export default async function handler(req:VercelRequest,res:VercelResponse){return run(res,async()=>{if(req.method!=="POST")return send(res,405,{error:"Method not allowed"});const {client,user}=await actor(req,["ADMIN_1","ADMIN_2"]);const p=body<{productId:number;inventory:"ADMIN_1"|"ADMIN_2";quantity?:number}> (req);inventoryFor(user.role,p.inventory);const qty=Math.max(1,p.quantity||1);const {data:product,error:pe}=await client.from("products").select("*").eq("id",p.productId).eq("business_id",user.business_id).eq("owner_code",p.inventory).maybeSingle();if(pe)throw pe;if(!product)throw new Error("Product not found.");const {data:inv,error:ie}=await client.from("inventories").select("*").eq("business_id",user.business_id).eq("product_id",p.productId).eq("owner_code",p.inventory).maybeSingle();if(ie)throw ie;if(!inv||inv.sealed_quantity<qty)throw Object.assign(new Error("Not enough sealed bottles in stock."),{status:409});const size=Number(product.bottle_size_ml||0);if(size<=0)throw new Error("Bottle size is not configured.");const {error:ue}=await client.from("inventories").update({sealed_quantity:inv.sealed_quantity-qty,opened_bottles_count:inv.opened_bottles_count+qty,remaining_volume_ml:inv.remaining_volume_ml+size*qty,updated_at:new Date().toISOString()}).eq("id",inv.id);if(ue)throw ue;for(let i=0;i<qty;i++){const {error:be}=await client.from("bottles").insert({business_id:user.business_id,product_id:p.productId,owner_code:p.inventory,capacity_ml:size,remaining_ml:size,status:"OPEN",shots_sold:0});if(be)throw be;}await client.from("stock_movements").insert({business_id:user.business_id,product_id:p.productId,owner_code:p.inventory,movement_type:"BOTTLE_OPENED",quantity_delta:-qty,volume_delta_ml:size*qty,reason:"Opened sealed bottle",created_by:user.id});return {opened:qty,volumeAddedMl:size*qty};});}
+import type {VercelRequest,VercelResponse} from "@vercel/node";
+import {actor,run,send,body,inventoryFor} from "../../_lib/server";
+export default async function handler(req:VercelRequest,res:VercelResponse){
+ return run(res,async()=>{
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed"});
+  const {client,user}=await actor(req,["ADMIN_1","ADMIN_2"]);
+  const p=body<{productId:number;inventory:"ADMIN_1"|"ADMIN_2";quantity?:number}>(req);
+  inventoryFor(user.role,p.inventory);
+  const quantity=p.quantity||1;
+  if(!Number.isInteger(p.productId)||p.productId<=0||!Number.isInteger(quantity)||quantity<=0)
+   throw Object.assign(new Error("Product and positive bottle quantity are required."),{status:400});
+  const {data,error}=await client.rpc("galaxy_open_bottles",{p_business_id:user.business_id,p_actor_id:user.id,p_actor_role:user.role,p_product_id:p.productId,p_quantity:quantity});
+  if(error)throw error;return data;
+ });
+}
