@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import {apiRequest} from "../lib/api";
-import {RefreshCw,Plus,Package,Users,ArrowDownToLine,CheckCircle2,AlertTriangle} from "lucide-react";
+import {RefreshCw,Plus,Package,Users,ArrowDownToLine,CheckCircle2} from "lucide-react";
 type Role="ADMIN_1"|"ADMIN_2"|"CASHIER";
 type Product={id:number;name:string;selling_price:number;shot_selling_price?:number|null;shot_size_ml?:number|null;bottle_size_ml?:number|null;owner_code?:string;inventory_code?:string};
 type Waiter={id:string;name:string;phone?:string|null};
