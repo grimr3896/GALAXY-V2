@@ -1,0 +1,46 @@
+import type {VercelRequest,VercelResponse} from "@vercel/node";
+import auth from "./_handlers/auth/[action]";
+import employees from "./_handlers/admin/employees";
+import auditLogs from "./_handlers/admin/audit-logs";
+import settings from "./_handlers/admin/settings";
+import catalog from "./_handlers/pos/catalog";
+import checkout from "./_handlers/pos/checkout";
+import sales from "./_handlers/pos/sales";
+import voidSale from "./_handlers/pos/sales/[id]/void";
+import suspended from "./_handlers/pos/suspended";
+import categories from "./_handlers/inventory/categories";
+import products from "./_handlers/inventory/products";
+import stock from "./_handlers/inventory/stock";
+import movements from "./_handlers/inventory/movements";
+import bottles from "./_handlers/inventory/bottles";
+import openBottle from "./_handlers/inventory/open-bottle";
+import reconcile from "./_handlers/inventory/reconcile";
+import uploadImage from "./_handlers/inventory/upload-image";
+import reports from "./_handlers/finance/reports";
+import expenses from "./_handlers/finance/expenses";
+import cashups from "./_handlers/finance/cashups";
+import waiters from "./_handlers/waiters";
+import issuances from "./_handlers/waiters/issuances";
+import collections from "./_handlers/waiters/collections";
+import returns from "./_handlers/waiters/returns";
+import verifyReturn from "./_handlers/waiters/returns/[id]";
+import incidents from "./_handlers/waiters/incidents";
+import waiterDashboard from "./_handlers/waiters/dashboard";
+
+export default async function handler(req:VercelRequest,res:VercelResponse){
+ const path=(Array.isArray(req.query.path)?req.query.path.join("/"):String(req.query.path||"")).replace(/^\/+|\/+$/g,"");
+ const routes:Record<string,typeof auth>={
+  "auth/session":auth,
+  "admin/employees":employees,"admin/audit-logs":auditLogs,"admin/settings":settings,
+  "pos/catalog":catalog,"pos/checkout":checkout,"pos/sales":sales,"pos/suspended":suspended,
+  "inventory/categories":categories,"inventory/products":products,"inventory/stock":stock,"inventory/movements":movements,"inventory/bottles":bottles,"inventory/open-bottle":openBottle,"inventory/reconcile":reconcile,"inventory/upload-image":uploadImage,
+  "finance/reports":reports,"finance/expenses":expenses,"finance/cashups":cashups,
+  "waiters":waiters,"waiters/issuances":issuances,"waiters/collections":collections,"waiters/returns":returns,"waiters/incidents":incidents,"waiters/dashboard":waiterDashboard
+ };
+ if(path==="pos/sales"||path==="pos/sales/")return sales(req,res);
+ const voidMatch=path.match(/^pos\/sales\/(\d+)\/void$/);if(voidMatch){req.query.id=voidMatch[1];return voidSale(req,res);}
+ const returnMatch=path.match(/^waiters\/returns\/([0-9a-f-]+)$/i);if(returnMatch){req.query.id=returnMatch[1];return verifyReturn(req,res);}
+ const action=routes[path];if(!action)return res.status(404).json({error:"API route not found",path});
+ if(path.startsWith("auth/"))req.query.action=path.split("/")[1];
+ return action(req,res);
+}
