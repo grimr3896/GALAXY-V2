@@ -6,7 +6,7 @@ import {useOnlineStatus} from "./hooks/useOnlineStatus";
 import {apiRequest} from "./lib/api";
 import POS from "./components/POS";
 import Operations from "./components/Operations";
-const navigation=[{label:"Overview",icon:LayoutDashboard},{label:"Point of sale",icon:ReceiptText},{label:"Inventory",icon:Package},{label:"Waiter accounts",icon:Users},{label:"Stock movements",icon:Boxes},{label:"Reports",icon:ClipboardList}];
+const navigation=[{label:"Overview",icon:LayoutDashboard},{label:"Point of sale",icon:ReceiptText},{label:"Inventory",icon:Package},{label:"Waiter accounts",icon:Users},{label:"Stock movements",icon:Boxes},{label:"Reports",icon:ClipboardList},{label:"Sales history",icon:ReceiptText},{label:"Staff & settings",icon:Users}];
 export default function App(){
  const [active,setActive]=useState("Overview");const [profile,setProfile]=useState<AppProfile|null>(null);const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);const online=useOnlineStatus();const [summary,setSummary]=useState("Sign in to load live business data.");
  useEffect(()=>{import("./lib/supabase").then(({supabase})=>{if(!supabase)return;supabase.auth.getSession().then(async({data})=>{if(data.session){const {data:p}=await supabase.from("profiles").select("id,business_id,role,display_name,is_active").eq("id",data.session.user.id).maybeSingle();if(p?.is_active){try{await createApplicationSession(data.session.access_token);setProfile(p as AppProfile);}catch(e){setError((e as Error).message);await supabase.auth.signOut();}}}});});},[]);
