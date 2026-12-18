@@ -1,2 +1,19 @@
-import type {VercelRequest,VercelResponse} from "@vercel/node";import {actor,run,send,body,inventoryFor} from "../../_lib/server";
-export default async function handler(req:VercelRequest,res:VercelResponse){return run(res,async()=>{const {client,user}=await actor(req,["ADMIN_1","ADMIN_2"]);if(req.method!=="POST")return send(res,405,{error:"Method not allowed"});const p=body<{productId:number;inventory:"ADMIN_1"|"ADMIN_2";quantity:number;unitPurchaseCost:number;supplierName?:string;referenceNote?:string}> (req);inventoryFor(user.role,p.inventory);if(!p.productId||!Number.isInteger(p.quantity)||p.quantity<=0||p.unitPurchaseCost<0)throw Object.assign(new Error("Valid product, positive quantity and non-negative cost are required."),{status:400});const {data:product,error:pe}=await client.from("products").select("*").eq("id",p.productId).eq("business_id",user.business_id).eq("owner_code",p.inventory).maybeSingle();if(pe)throw pe;if(!product)throw Object.assign(new Error("Product not found in your inventory."),{status:404});const {data:batch,error:be}=await client.from("stock_batches").insert({business_id:user.business_id,product_id:p.productId,owner_code:p.inventory,quantity_added:p.quantity,unit_purchase_cost:p.unitPurchaseCost,total_cost:p.quantity*p.unitPurchaseCost,supplier_name:p.supplierName||null,reference_note:p.referenceNote||null,created_by:user.id}).select().single();if(be)throw be;const {data:inv,error:ie}=await client.from("inventories").select("*").eq("business_id",user.business_id).eq("product_id",p.productId).eq("owner_code",p.inventory).maybeSingle();if(ie)throw ie;if(inv){const {error}=await client.from("inventories").update({sealed_quantity:(inv.sealed_quantity||0)+p.quantity,updated_at:new Date().toISOString()}).eq("id",inv.id);if(error)throw error;}else{const {error}=await client.from("inventories").insert({business_id:user.business_id,product_id:p.productId,owner_code:p.inventory,sealed_quantity:p.quantity,opened_bottles_count:0,remaining_volume_ml:0,unit_quantity:0});if(error)throw error;}await client.from("stock_movements").insert({business_id:user.business_id,product_id:p.productId,owner_code:p.inventory,movement_type:"STOCK_IN",quantity_delta:p.quantity,volume_delta_ml:0,reason:"Stock received",reference_id:String(batch.id),created_by:user.id});return {batch,stockAdded:p.quantity};});}
+import type {VercelRequest,VercelResponse} from "@vercel/node";
+import {actor,run,send,body,inventoryFor} from "../../_lib/server";
+export default async function handler(req:VercelRequest,res:VercelResponse){
+ return run(res,async()=>{
+  const {client,user}=await actor(req,["ADMIN_1","ADMIN_2"]);
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed"});
+  const p=body<{productId:number;inventory:"ADMIN_1"|"ADMIN_2";quantity:number;unitPurchaseCost:number;supplierName?:string;referenceNote?:string}>(req);
+  inventoryFor(user.role,p.inventory);
+  if(!Number.isInteger(p.productId)||p.productId<=0||!Number.isInteger(p.quantity)||p.quantity<=0||!Number.isFinite(p.unitPurchaseCost)||p.unitPurchaseCost<0)
+   throw Object.assign(new Error("Valid product, positive quantity and non-negative unit cost are required."),{status:400});
+  const {data,error}=await client.rpc("galaxy_receive_stock",{
+   p_business_id:user.business_id,p_actor_id:user.id,p_actor_role:user.role,
+   p_product_id:p.productId,p_quantity:p.quantity,p_unit_purchase_cost:p.unitPurchaseCost,
+   p_supplier_name:p.supplierName||null,p_reference_note:p.referenceNote||null
+  });
+  if(error)throw error;
+  return data;
+ });
+}
