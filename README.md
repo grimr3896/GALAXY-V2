@@ -20,3 +20,11 @@ npm install; npm run dev; npm run typecheck; npm run build.
 
 ## Status
 Initial responsive shell and domain contracts committed. Authentication, secure API routes, transactional POS, stock accounting, waiter ledgers, finance, audit and offline synchronization are still being implemented. This is not yet production-ready.
+
+## Online-only operation
+
+Offline transaction synchronization is intentionally not included. Sales, inventory changes, waiter ledgers and cashups require a live connection to the server. Do not record transactions while disconnected; reconnect before continuing operations.
+
+## Deployment note
+
+Vercel Hobby allows up to 12 serverless functions per deployment. The API is consolidated behind `api/[...path].ts`; route modules live under `api/_handlers/` and are imported by that single function.
