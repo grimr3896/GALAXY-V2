@@ -9,7 +9,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(error)throw error;return {orders:data};
   }
   if(req.method!=="POST")return send(res,405,{error:"Method not allowed"});
-  const p=body<{action:"suspend"|"resume"|"delete";orderId?:string;orderLabel?:string;items?:SuspendedItem[];notes?:string}>(req);
+  const p=body<{action:"suspend"|"resume"|"delete"|"load";orderId?:string;orderLabel?:string;items?:SuspendedItem[];notes?:string}>(req);
   if(p.action==="suspend"){
    if(!p.items?.length)throw Object.assign(new Error("Cannot suspend an empty cart."),{status:400});
    const {data,error}=await client.rpc("galaxy_suspend_order",{p_business_id:user.business_id,p_actor_id:user.id,p_actor_role:user.role,p_order_label:p.orderLabel||"Held order",p_notes:p.notes||null,p_items:p.items});
