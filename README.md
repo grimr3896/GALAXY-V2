@@ -1,30 +1,36 @@
 # GALAXY POS V2
 
-React + TypeScript + Vite point-of-sale platform with Supabase as the database/authentication layer and Vercel as the deployment target.
+React + TypeScript + Vite point-of-sale platform with Supabase authentication/database and Vercel serverless API.
 
-## Core business rules
-- ADMIN_1 and ADMIN_2 have separate inventory and sales ledgers.
-- Cashiers process all customer sales but cannot manage inventory.
-- Waiters do not log into the system; cashier records waiter issues, collections, returns and outstanding balances.
-- Bottle, sealed-unit and shot sales deduct the correct stock volume.
-- Checkout is atomic and idempotent using a client transaction ID.
-- Voids/refunds restore stock through audited compensating movements.
-- Owner-level reporting reconciles till, cash, expenses and both inventory ledgers.
+## Business rules
+- ADMIN_1 and ADMIN_2 have separate stock and sales ownership.
+- Cashiers process all customer sales but cannot manage stock.
+- Waiters do not log in; cashiers record issues, collections, returns and incidents.
+- Sealed bottles, shots and unit stock use separate stock quantities.
+- Checkout, voiding, waiter issue, collection and return verification use server-side transactional functions.
+- Offline transaction synchronization is intentionally excluded. Transactions require a live connection.
 
-## Environment
-Browser: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY.
-Server only: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY. Never expose the secret key to the browser.
+## Environment variables
+Browser: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+Server: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`.
+The secret key must never be exposed to browser code.
 
-## Commands
-npm install; npm run dev; npm run typecheck; npm run build.
+## Development
+```sh
+npm install
+npm run typecheck
+npm run build
+npm run dev
+```
 
-## Status
-Initial responsive shell and domain contracts committed. Authentication, secure API routes, transactional POS, stock accounting, waiter ledgers, finance, audit and offline synchronization are still being implemented. This is not yet production-ready.
+## Deployment architecture
+Vercel Hobby supports a maximum of 12 serverless functions per deployment. All API paths are dispatched through the single `api/[...path].ts` function. Handler modules are stored under `server/api-handlers/`, outside the Vercel function-discovery directory.
 
-## Online-only operation
+## Current verification status
+- TypeScript and production Vite build: passing in GitHub Actions at commit `d42299c`.
+- Supabase transactional smoke test: passed for card checkout, idempotent checkout, void stock restoration, waiter shot issuance, return-volume restoration, collection allocation and idempotency. Test data was rolled back.
+- Session bootstrap: tested with a temporary auth user inside a rolled-back transaction.
+- The production deployment has not yet been verified on the corrected single-function source.
+- The user interface still needs full operational screens for inventory, waiter management, stock movements and finance. The current shell displays summary notices for those modules; it is not feature-complete.
 
-Offline transaction synchronization is intentionally not included. Sales, inventory changes, waiter ledgers and cashups require a live connection to the server. Do not record transactions while disconnected; reconnect before continuing operations.
-
-## Deployment note
-
-Vercel Hobby allows up to 12 serverless functions per deployment. The API is consolidated behind `api/[...path].ts`; route modules live under `api/_handlers/` and are imported by that single function.
+Do not use for live business transactions until the latest Vercel deployment and full browser workflows have been verified.
