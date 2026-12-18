@@ -11,7 +11,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(error||!user)return send(res,401,{error:"Invalid session"});
    const {data,error:profileError}=await client.from("profiles").select("id,is_active").eq("id",user.id).maybeSingle();
    if(profileError||!data?.is_active)return send(res,403,{error:"Account inactive"});
-   const {data:session,error:sessionError}=await client.rpc("create_app_session",{p_device_label:String((req.body as {deviceLabel?:string})?.deviceLabel||"Browser device")});
+   const {data:session,error:sessionError}=await client.rpc("create_app_session",{p_user_id:user.id,p_device_label:String((req.body as {deviceLabel?:string})?.deviceLabel||"Browser device")});
    if(sessionError)throw sessionError;
    return send(res,200,{session});
   }
