@@ -27,7 +27,7 @@ export default function Operations({section,role}:{section:string;role:Role}){
   setBusy(true);setError("");
   try{
    if(section==="Inventory"&&admin){const r=await apiRequest<any>("/api/inventory/products?inventory="+inventory);setProducts(r.products||[]);}
-   if(section==="Waiter accounts"){const [w,d,p1,p2]=await Promise.all([apiRequest<any>("/api/waiters"),apiRequest<any>("/api/waiters/dashboard"),apiRequest<any>("/api/pos/catalog?inventory=ADMIN_1"),apiRequest<any>("/api/pos/catalog?inventory=ADMIN_2")]);setWaiters(w.waiters||[]);setIssuances(d.issuances||[]);setReturns(d.returns||[]);setProducts([...(p1.products||[]),...(p2.products||[])]);}
+   if(section==="Waiter accounts"){const catalogs=role==="CASHIER"?await Promise.all([apiRequest<any>("/api/pos/catalog?inventory=ADMIN_1"),apiRequest<any>("/api/pos/catalog?inventory=ADMIN_2")]):[await apiRequest<any>("/api/pos/catalog?inventory="+role)];const [w,d]=await Promise.all([apiRequest<any>("/api/waiters"),apiRequest<any>("/api/waiters/dashboard")]);setWaiters(w.waiters||[]);setIssuances(d.issuances||[]);setReturns(d.returns||[]);setProducts(catalogs.flatMap(x=>x.products||[]));}
    if(section==="Stock movements"&&admin){const r=await apiRequest<any>("/api/inventory/movements?limit=200");setMovements(r.movements||[]);}
    if(section==="Reports"){const c=await apiRequest<any>("/api/finance/cashups");setCashups(c.cashups||[]);if(admin){const r=await apiRequest<any>("/api/finance/reports?from="+from+"&to="+to);setReport(r);}else setReport(null);}
   }catch(e){setError((e as Error).message);}finally{setBusy(false);}
