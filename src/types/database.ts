@@ -1,0 +1,9 @@
+export type AdminRole="ADMIN_1"|"ADMIN_2";
+export type StaffRole=AdminRole|"CASHIER";
+export type InventoryCode=AdminRole;
+export type SaleMode="UNIT"|"SEALED_BOTTLE"|"SHOT";
+export type PaymentMethod="CASH"|"MPESA"|"CARD";
+export interface Product{id:string;business_id:string;name:string;category_id:string|null;selling_price:number;cost_price:number;unit_volume_ml:number|null;is_active:boolean;image_url:string|null}
+export interface SaleLineInput{productId:string;quantity:number;mode:SaleMode;waiterId?:string}
+export interface CheckoutInput{clientTxId:string;inventory:InventoryCode;paymentMethod:PaymentMethod;amountTendered:number;items:SaleLineInput[]}
+export interface ApiError{error:string;code?:string}
