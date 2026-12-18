@@ -1,0 +1,2 @@
+import type {ApiError} from "../types/database";
+export async function apiRequest<T>(path:string,init:RequestInit={}):Promise<T>{const response=await fetch(path,{...init,headers:{"Content-Type":"application/json",...(init.headers||{})}});const payload=await response.json().catch(()=>({error:"The server returned an unreadable response."}));if(!response.ok){const failure=payload as ApiError;throw new Error(failure.error||("Request failed ("+response.status+")"));}return payload as T;}
