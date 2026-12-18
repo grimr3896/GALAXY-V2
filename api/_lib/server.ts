@@ -20,6 +20,8 @@ export async function actor(req:VercelRequest,roles?:Role[]):Promise<{client:Sup
  const {data:profile,error:profileError}=await client.from("profiles").select("id,business_id,role,display_name,is_active").eq("id",user.id).maybeSingle();
  if(profileError||!profile||!profile.is_active)throw Object.assign(new Error("Account is inactive or not provisioned."),{status:403});
  const p=profile as Actor;
+ const {data:activeSession,error:sessionError}=await client.from("app_sessions").select("id").eq("user_id",user.id).is("revoked_at",null).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();
+ if(sessionError||!activeSession)throw Object.assign(new Error("Your application session has expired. Sign in again."),{status:401});
  if(roles&&!roles.includes(p.role))throw Object.assign(new Error("You do not have permission to perform this action."),{status:403});
  return {client,user:p};
 }
