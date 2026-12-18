@@ -1,0 +1,25 @@
+
+drop policy if exists audit_logs_read on public.audit_logs;
+drop policy if exists business_settings_read on public.business_settings;
+drop policy if exists settings_admin_read on public.business_settings;
+drop policy if exists cashups_read on public.cashups;
+drop policy if exists categories_read on public.categories;
+drop policy if exists categories_admin_read on public.categories;
+drop policy if exists customers_read on public.customers;
+drop policy if exists device_authorisations_read on public.device_authorisations;
+drop policy if exists devices_admin_read on public.device_authorisations;
+drop policy if exists expenses_read on public.expenses;
+drop policy if exists expenses_insert on public.expenses;
+drop policy if exists expenses_update on public.expenses;
+drop policy if exists payments_read on public.payments;
+drop policy if exists sale_items_read on public.sale_items;
+drop policy if exists sales_read on public.sales;
+drop policy if exists suspended_order_items_read on public.suspended_order_items;
+drop policy if exists suspended_orders_read on public.suspended_orders;
+drop policy if exists waiter_collection_allocations_read on public.waiter_collection_allocations;
+drop policy if exists waiter_collections_read on public.waiter_collections;
+drop policy if exists waiter_incidents_read on public.waiter_incidents;
+drop policy if exists waiter_issuance_items_read on public.waiter_issuance_items;
+drop policy if exists waiter_issuances_read on public.waiter_issuances;
+drop policy if exists waiter_returns_read on public.waiter_returns;
+drop policy if exists waiters_read on public.waiters;

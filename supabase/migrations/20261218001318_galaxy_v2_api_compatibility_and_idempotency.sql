@@ -1,0 +1,17 @@
+create unique index if not exists sales_business_client_tx_uidx on public.sales(business_id,client_tx_id) where client_tx_id is not null;
+create unique index if not exists waiter_issuances_business_client_tx_uidx on public.waiter_issuances(business_id,client_tx_id) where client_tx_id is not null;
+create unique index if not exists waiter_collections_business_client_tx_uidx on public.waiter_collections(business_id,client_tx_id) where client_tx_id is not null;
+alter table public.products add column if not exists inventory_code text;
+update public.products set inventory_code=owner_code where inventory_code is null;
+alter table public.products add column if not exists is_active boolean not null default true;
+update public.products set is_active=not coalesce(is_archived,false);
+alter table public.waiters add column if not exists name text;
+update public.waiters set name=full_name where name is null;
+alter table public.waiters add column if not exists is_active boolean not null default true;
+update public.waiters set is_active=(employment_status is null or employment_status not in ('INACTIVE','TERMINATED'));
+alter table public.products add column if not exists unit_volume_ml integer;
+update public.products set unit_volume_ml=bottle_size_ml where unit_volume_ml is null;
+alter table public.products add column if not exists cost_price numeric;
+update public.products set cost_price=coalesce(purchase_price,0) where cost_price is null;
+alter table public.products add column if not exists selling_price_compat numeric;
+update public.products set selling_price_compat=selling_price where selling_price_compat is null;
